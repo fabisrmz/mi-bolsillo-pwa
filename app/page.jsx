@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 const STORAGE_MOVEMENTS = "mi-bolsillo-movements";
 const STORAGE_BUDGET = "mi-bolsillo-budget";
 const STORAGE_ALERT = "mi-bolsillo-alerted";
+const STORAGE_NOTIFICATIONS = "mi-bolsillo-notifications-enabled";
 const categories = [
   "Alimentos",
   "Transporte",
@@ -30,6 +31,7 @@ export default function Home() {
   const [ready, setReady] = useState(false);
   const [notificationPermission, setNotificationPermission] =
     useState("default");
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(false);
 
@@ -38,6 +40,7 @@ export default function Home() {
     try {
       const savedMovements = localStorage.getItem(STORAGE_MOVEMENTS);
       const savedBudget = localStorage.getItem(STORAGE_BUDGET);
+      const savedNotifications = localStorage.getItem(STORAGE_NOTIFICATIONS);
 
       if (savedMovements) {
         setMovements(JSON.parse(savedMovements));
@@ -46,6 +49,10 @@ export default function Home() {
       if (savedBudget) {
         setBudget(Number(savedBudget));
         setNewBudget(savedBudget);
+      }
+
+      if (savedNotifications !== null) {
+        setNotificationsEnabled(savedNotifications === "true");
       }
     } catch (error) {
       console.error("Error al recuperar los datos:", error);
@@ -179,6 +186,8 @@ export default function Home() {
 
       if (
         alreadyAlerted !== String(budget) &&
+        notificationsEnabled &&
+        "Notification" in window &&
         Notification.permission === "granted" &&
         "serviceWorker" in navigator
       ) {
@@ -196,7 +205,7 @@ export default function Home() {
     } else {
       localStorage.removeItem(STORAGE_ALERT);
     }
-  }, [totalExpenses, budget, ready, percentage]);
+  }, [totalExpenses, budget, ready, percentage, notificationsEnabled]);
 
   // Registrar movimiento
   function addMovement(event) {
@@ -268,6 +277,8 @@ export default function Home() {
       setNotificationPermission(permission);
 
       if (permission === "granted") {
+        setNotificationsEnabled(true);
+        localStorage.setItem(STORAGE_NOTIFICATIONS, "true");
         showToast("¡Notificaciones activadas!");
 
         if (percentage >= 80 && "serviceWorker" in navigator) {
@@ -291,6 +302,26 @@ export default function Home() {
     } catch {
       showToast("No fue posible activar las notificaciones.", "error");
     }
+  }
+
+  // Activar o desactivar las notificaciones dentro de Mi Bolsillo
+  function toggleNotifications() {
+    if (notificationsEnabled) {
+      setNotificationsEnabled(false);
+      localStorage.setItem(STORAGE_NOTIFICATIONS, "false");
+      localStorage.removeItem(STORAGE_ALERT);
+      showToast("Notificaciones desactivadas en Mi Bolsillo.", "warning");
+      return;
+    }
+
+    if (notificationPermission === "granted") {
+      setNotificationsEnabled(true);
+      localStorage.setItem(STORAGE_NOTIFICATIONS, "true");
+      showToast("¡Notificaciones activadas!");
+      return;
+    }
+
+    enableNotifications();
   }
 
   // Instalar aplicación
@@ -561,10 +592,12 @@ export default function Home() {
           </p>
           <span className="permission-status">
             Estado: {
-              notificationPermission === "granted"
+              !notificationsEnabled
+                ? "Desactivadas en Mi Bolsillo"
+                : notificationPermission === "granted"
                 ? "Activadas"
                 : notificationPermission === "denied"
-                ? "Permiso denegado"
+                ? "Permiso bloqueado en el navegador"
                 : "Sin activar"
             }
           </span>
@@ -572,12 +605,11 @@ export default function Home() {
 
         <button
           className="notification-btn"
-          onClick={enableNotifications}
-          disabled={notificationPermission === "granted"}
+          onClick={toggleNotifications}
         >
-          {notificationPermission === "granted"
-            ? "✓ Activadas"
-            : "Activar alertas"}
+          {notificationsEnabled
+            ? "Desactivar notificaciones"
+            : "Activar notificaciones"}
         </button>
       </section>
 
