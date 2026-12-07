@@ -1,8 +1,9 @@
 
 {
+  "id": "/",
   "name": "Mi Bolsillo - Gestión de gastos",
   "short_name": "Mi Bolsillo",
-  "description": "Cartera digital personal para controlar ingresos y gastos.",
+  "description": "Administra tus ingresos y gastos sin conexión.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -11,6 +12,12 @@
   "theme_color": "#E9E1FA",
   "lang": "es-MX",
   "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "/icon-192.png",
       "sizes": "192x192",

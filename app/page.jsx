@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 const STORAGE_MOVEMENTS = "mi-bolsillo-movements";
 const STORAGE_BUDGET = "mi-bolsillo-budget";
 const STORAGE_ALERT = "mi-bolsillo-alerted";
-
 const categories = [
   "Alimentos",
   "Transporte",
@@ -31,7 +30,8 @@ export default function Home() {
   const [ready, setReady] = useState(false);
   const [notificationPermission, setNotificationPermission] =
     useState("default");
-  const [installPrompt, setInstallPrompt] = useState(null);
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(false);
 
   // Cargar los datos guardados
   useEffect(() => {
@@ -77,18 +77,45 @@ export default function Home() {
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
 
-    // Detectar instalación
-    const handleInstall = (event) => {
-      event.preventDefault();
-      setInstallPrompt(event);
+    // Detectar si la aplicación ya está instalada
+    const checkInstalled = () => {
+      const standalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        window.navigator.standalone === true;
+
+      if (standalone) {
+        setIsInstalled(true);
+        setDeferredPrompt(null);
+      }
     };
 
-    window.addEventListener("beforeinstallprompt", handleInstall);
+    checkInstalled();
+
+    // Detectar si el navegador permite instalar la PWA
+    const handleBeforeInstall = (event) => {
+      event.preventDefault();
+      setDeferredPrompt(event);
+    };
+
+    // Detectar cuando termina la instalación
+    const handleInstalled = () => {
+      setIsInstalled(true);
+      setDeferredPrompt(null);
+    };
+
+    const displayMode = window.matchMedia("(display-mode: standalone)");
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    window.addEventListener("appinstalled", handleInstalled);
+    displayMode.addEventListener("change", checkInstalled);
 
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
-      window.removeEventListener("beforeinstallprompt", handleInstall);
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+      window.removeEventListener("appinstalled", handleInstalled);
+      displayMode.removeEventListener("change", checkInstalled);
     };
   }, []);
 
@@ -268,17 +295,18 @@ export default function Home() {
 
   // Instalar aplicación
   async function installApp() {
-    if (!installPrompt) {
-      showToast(
-        "Usa la opción Instalar aplicación de tu navegador.",
-        "warning"
-      );
-      return;
+    if (!deferredPrompt) return;
+
+    deferredPrompt.prompt();
+
+    const result = await deferredPrompt.userChoice;
+
+    if (result.outcome === "accepted") {
+      setIsInstalled(true);
+      showToast("¡Mi Bolsillo se instaló correctamente!");
     }
 
-    installPrompt.prompt();
-    await installPrompt.userChoice;
-    setInstallPrompt(null);
+    setDeferredPrompt(null);
   }
 
   if (!ready) {
@@ -553,9 +581,11 @@ export default function Home() {
         </button>
       </section>
 
-      <button className="install-btn" onClick={installApp}>
-        ↓ Instalar Mi Bolsillo
-      </button>
+      {!isInstalled && deferredPrompt && (
+        <button className="install-btn" onClick={installApp}>
+          ↓ Instalar Mi Bolsillo
+        </button>
+      )}
 
       <footer>
         <p>Hecho con ♡ · Mi Bolsillo PWA · 2026</p>
