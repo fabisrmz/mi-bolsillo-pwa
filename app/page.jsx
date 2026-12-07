@@ -363,7 +363,7 @@ export default function Home() {
       </header>
 
       <section className="welcome">
-        <h2>¡Hola! Bienvenida 👋</h2>
+        <h2>¡Hola! </h2>
         <p>Revisa cómo van tus finanzas hoy.</p>
       </section>
 
