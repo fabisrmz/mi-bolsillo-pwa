@@ -7,7 +7,18 @@ const STORAGE_MOVEMENTS = "mi-bolsillo-movements";
 const STORAGE_BUDGET = "mi-bolsillo-budget";
 const STORAGE_ALERT = "mi-bolsillo-alerted";
 const STORAGE_NOTIFICATIONS = "mi-bolsillo-notifications-enabled";
-const categories = [
+// Categorías diferentes según el tipo de movimiento
+const incomeCategories = [
+  "Mesada",
+  "Trabajo",
+  "Ventas",
+  "Beca",
+  "Regalo",
+  "Apoyo familiar",
+  "Otros ingresos",
+];
+
+const expenseCategories = [
   "Alimentos",
   "Transporte",
   "Escuela",
@@ -25,6 +36,9 @@ export default function Home() {
   const [type, setType] = useState("Gasto");
   const [category, setCategory] = useState("Alimentos");
   const [newBudget, setNewBudget] = useState("2000");
+
+  // Mostrar solamente las categorías correspondientes al tipo seleccionado
+  const categories = type === "Ingreso" ? incomeCategories : expenseCategories;
 
   const [toast, setToast] = useState(null);
   const [online, setOnline] = useState(true);
@@ -207,6 +221,14 @@ export default function Home() {
     }
   }, [totalExpenses, budget, ready, percentage, notificationsEnabled]);
 
+  // Cambiar el tipo y seleccionar una categoría válida para ese tipo
+  function changeMovementType(newType) {
+    setType(newType);
+    setCategory(
+      newType === "Ingreso" ? incomeCategories[0] : expenseCategories[0]
+    );
+  }
+
   // Registrar movimiento
   function addMovement(event) {
     event.preventDefault();
@@ -363,7 +385,7 @@ export default function Home() {
       </header>
 
       <section className="welcome">
-        <h2>¡Hola! </h2>
+        <h2>¡Hola! 👋</h2>
         <p>Revisa cómo van tus finanzas hoy.</p>
       </section>
 
@@ -496,7 +518,7 @@ export default function Home() {
             <button
               type="button"
               className={type === "Ingreso" ? "type-btn selected-income" : "type-btn"}
-              onClick={() => setType("Ingreso")}
+              onClick={() => changeMovementType("Ingreso")}
             >
               ↗ Ingreso
             </button>
@@ -504,7 +526,7 @@ export default function Home() {
             <button
               type="button"
               className={type === "Gasto" ? "type-btn selected-expense" : "type-btn"}
-              onClick={() => setType("Gasto")}
+              onClick={() => changeMovementType("Gasto")}
             >
               ↘ Gasto
             </button>
